@@ -1,0 +1,27 @@
+# Turns a pushed version into a GitHub release, which the app looks for when it starts.
+name: release
+on:
+  push:
+    branches: [main, claude/project-thread-rk21wh]
+    paths: [VERSION]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the APKs as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          sha256sum -c SHA256SUMS
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already released"
+            exit 0
+          fi
+          gh release create "v$version" *.apk *-licenses.zip SHA256SUMS \
+            --target "$GITHUB_SHA" --title "$version" --latest \
+            --notes "Download the arm64 APK for most tablets, or the 32bit one for older tablets."
